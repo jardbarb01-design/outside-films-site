@@ -156,7 +156,7 @@ const copyLabels: any = {
     close: "Fechar", prev: "Anterior", next: "Seguinte", pause: "Pausa", play: "Play", menu: "Menu",
     contactWhatsApp: "Nome WhatsApp", contactEmail: "Nome email", contactStudio: "Nome IG Outside", contactCreator: "Nome IG Jardel",
 }
-const servicesDefault = [
+export const servicesDefault = [
     { title: "Direção criativa", formats: "Conceito · Tratamento visual · Guião", formatsEn: "Concept · Visual treatment · Script", titleEn: "Creative direction", text: "Conceito, storytelling, tratamento visual e campanhas.", textEn: "Concept, storytelling, visual treatment and campaigns.", filter: "" },
     { title: "Publicidade", formats: "Brand film · Spot · Aftermovie · Redes sociais", formatsEn: "Brand film · Commercial · Aftermovie · Social", titleEn: "Advertising", text: "Filmes publicitários, brand films e conteúdos para redes.", textEn: "Commercials, brand films and social content.", filter: "Comerciais & Ads" },
     { title: "Música", formats: "Videoclipe · Visualizer · Live session", formatsEn: "Music video · Visualizer · Live session", titleEn: "Music", text: "Videoclipes, visualizers e performance films.", textEn: "Music videos, visualizers and performance films.", filter: "Videoclipes" },
@@ -974,7 +974,7 @@ export default function OutsideFilms(props: any) {
                         "@type": "Organization",
                         name: "Outside Films",
                         description: "Produtora audiovisual em Cabo Verde: videoclipes, publicidade, documentário, desporto e fotografia.",
-                        url: typeof window !== "undefined" ? window.location.origin + "/" : undefined,
+                        url: "https://outside-films.cv/",
                         logo: logoU || undefined,
                         email: p.email || undefined,
                         telephone: p.whatsapp || undefined,
@@ -1090,7 +1090,7 @@ export default function OutsideFilms(props: any) {
     return (
         <div ref={rootRef} className={"of" + (canvas ? " of-canvas" : "")} style={props.style}>
             <link rel="stylesheet" href={FONTS} />
-            <style>{CSS}</style>
+            <style dangerouslySetInnerHTML={{ __html: CSS }} />
             {header}
             {galleryOpen ? gallery : home}
             {contact}
@@ -1497,13 +1497,14 @@ function CountUp({ v }: { v: string }) {
     const m = v.match(/^(\D*)(\d+(?:[.,]\d+)?)(.*)$/)
     const target = m ? parseFloat(m[2].replace(",", ".")) : 0
     const static0 = RenderTarget.current() !== RenderTarget.preview
-    const [n, setN] = React.useState(m && !static0 ? 0 : target)
+    const [n, setN] = React.useState(target)
     const ref = React.useRef<HTMLSpanElement>(null)
     React.useEffect(() => {
         if (!m || static0) return
         const el = ref.current
         if (!el || typeof IntersectionObserver === "undefined") { setN(target); return }
         if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setN(target); return }
+        setN(0)
         let raf = 0
         const io = new IntersectionObserver((es) => {
             if (!es[0].isIntersecting) return

@@ -1,10 +1,9 @@
 import * as React from "react"
-import { createRoot } from "react-dom/client"
+import { createRoot, hydrateRoot } from "react-dom/client"
 import OutsideFilms from "./Site"
-import content from "./content.json"
+import { props } from "./props"
 
-const IMG = "https://framerusercontent.com/images/"
-const props: any = { ...(content as any).props }
-props.lookPhotos = (props.lookPhotos || []).map((s: string) => ({ image: s.startsWith("http") ? s : IMG + s }))
-
-createRoot(document.getElementById("root")!).render(<OutsideFilms {...props} />)
+const el = document.getElementById("root")!
+const app = <OutsideFilms {...props} />
+if (el.hasChildNodes()) hydrateRoot(el, app)
+else createRoot(el).render(app)
