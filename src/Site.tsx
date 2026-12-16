@@ -670,7 +670,9 @@ export default function OutsideFilms(props: any) {
     }
     const sendWA = () => openWA(undefined, msg())
 
-    // Email: envia diretamente a partir do site (FormSubmit), sem abrir o Mail.
+    // Email: envia diretamente a partir do site (Web3Forms), sem abrir o Mail.
+    // A chave do Web3Forms é pública por natureza (só permite enviar para outsidefilmscv@gmail.com).
+    const WEB3FORMS_KEY = "3cbc6c52-3899-4387-b331-302f0ba4e289"
     const formRef = React.useRef<HTMLFormElement>(null)
     const [mailState, setMailState] = React.useState<"" | "sending" | "sent" | "error" | "needEmail">("")
     const sendMail = async () => {
@@ -684,17 +686,17 @@ export default function OutsideFilms(props: any) {
         }
         setMailState("sending")
         try {
-            const r = await fetch("https://formsubmit.co/ajax/" + p.email, {
+            const r = await fetch("https://api.web3forms.com/submit", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Accept: "application/json" },
                 body: JSON.stringify({
-                    _subject: (en ? "New project — " : "Novo projeto — ") + (form.company || form.name || "Outside Films"),
-                    _replyto: form.email,
-                    _template: "table",
-                    _captcha: "false",
+                    access_key: WEB3FORMS_KEY,
+                    subject: (en ? "New project — " : "Novo projeto — ") + (form.company || form.name || "Outside Films"),
+                    from_name: "Site Outside Films",
+                    replyto: form.email,
+                    email: form.email,
                     [c.formName]: form.name,
                     [c.formCompany]: form.company || "—",
-                    [c.formEmail]: form.email,
                     [c.formType]: form.type || "—",
                     [c.formBudget]: form.budget || "—",
                     [c.formMessage]: form.message,
