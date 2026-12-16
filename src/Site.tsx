@@ -829,10 +829,7 @@ export default function OutsideFilms(props: any) {
 
             <section className="of-sec of-work" data-anchor="work">
                 <SH l={c.portfolioEyebrow} r={pad(projects.length) + " " + c.worksLabel} />
-                <div className="of-work-head">
-                    <h2 className="of-t2">{lines(c.portfolioTitle)}</h2>
-                    <p className="of-lead">{lines(c.portfolioIntro)}</p>
-                </div>
+                <h2 className="of-sr">{lines(c.portfolioTitle)}</h2>
                 <div className="of-filters mono" role="tablist">
                     <button role="tab" aria-selected={filter === "all"} className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>
                         {c.allLabel}
@@ -845,63 +842,27 @@ export default function OutsideFilms(props: any) {
                         </button>
                     ))}
                 </div>
-                <div className="of-feat">
-                    {featured.map((x: any, i: number) => (
-                        <button key={x.slug} className={"of-fi of-fi-" + i} onClick={() => openProject(x)}>
-                            <div className="of-fi-img">
-                                <Pic className={x.ytCover ? "is-ytc" : undefined} img={x.coverImg} pos={x.coverPosition} sizes={i === 0 ? "100vw" : "(max-width: 810px) 100vw, 50vw"} alt={title(x)} />
-                            </div>
-                            <div className="of-fi-cap">
-                                <span className="mono">{pad(i + 1)}</span>
-                                <span className="of-fi-t">{title(x)}</span>
-                                <span className="mono of-fi-k">{cl(x.category)}</span>
-                                <span className="of-fi-c">{x.client || ""}</span>
-                            </div>
-                        </button>
-                    ))}
-                </div>
-                <div className="of-index" onMouseLeave={() => setHover(null)}>
-                    <div className="of-ix-head mono">
-                        <span>Nº</span>
-                        <span>{c.lblTitle}</span>
-                        <span>{c.lblClient}</span>
-                        <span>{c.lblCategory}</span>
-                        <span>{c.lblYear}</span>
-                        <span />
-                    </div>
-                    {(showAll || filter !== "all" ? shown : shown.slice(0, 10)).map((x: any, i: number) => (
-                        <button
-                            key={x.slug}
-                            className="of-ix-row"
-                            onClick={() => openProject(x)}
-                            onMouseEnter={(e) => {
-                                setHover(x)
-                                moveP(e)
-                            }}
-                            onMouseMove={moveP}
-                        >
-                            <span className="mono of-ix-n">{pad(i + 1)}</span>
-                            <span className="of-ix-t">{title(x)}</span>
-                            <span className={"of-ix-c" + (x.client ? "" : " is-empty")}>{x.client || "—"}</span>
-                            <span className="mono of-ix-k">{cl(x.category)}</span>
-                            <span className="mono of-ix-y">{x.year || "—"}</span>
-                            <span className="of-ix-a" aria-hidden="true">↗</span>
-                            <span className="of-ix-thumb">
-                                <Pic className={x.ytCover ? "is-ytc" : undefined} img={x.coverImg} sizes="120px" pos={x.coverPosition} alt="" />
+                <div className="of-wg">
+                    {(showAll || filter !== "all" ? shown : shown.slice(0, 9)).map((x: any) => (
+                        <button key={x.slug} className="of-wg-i" onClick={() => openProject(x)} aria-label={title(x) + (x.client ? " — " + x.client : "")}>
+                            <span className="of-wg-m">
+                                <Pic className={x.ytCover ? "is-ytc" : undefined} img={x.coverImg} pos={x.coverPosition} sizes="(max-width: 810px) 50vw, 34vw" alt="" />
+                            </span>
+                            <span className="of-wg-cap">
+                                <span className="of-wg-t">{title(x)}</span>
+                                {x.client ? <span className="of-wg-c">{x.client}</span> : null}
+                                <span className="mono of-wg-k">{cl(x.category) + (x.year ? " · " + x.year : "")}</span>
                             </span>
                         </button>
                     ))}
                 </div>
-                {!showAll && filter === "all" && shown.length > 10 ? (
+                {!showAll && filter === "all" && shown.length > 9 ? (
                     <button className="of-ix-more mono" onClick={() => setShowAll(true)} aria-label={en ? "See all work" : "Ver todos os trabalhos"}>
-                        <span className="of-ixm-n">{"+" + pad(shown.length - 10)}</span>
+                        <span className="of-ixm-n">{"+" + pad(shown.length - 9)}</span>
                         <span className="of-ixm-t">{en ? "See all work" : "Ver todos os trabalhos"}</span>
                         <span className="of-ixm-a" aria-hidden="true">↓</span>
                     </button>
                 ) : null}
-                <div ref={prevRef} className={"of-prev" + (hover ? " on" : "")} aria-hidden="true">
-                    {hover ? <Pic className={hover.ytCover ? "is-ytc" : undefined} img={hover.coverImg} sizes="400px" pos={hover.coverPosition} alt="" /> : null}
-                </div>
             </section>
 
             <section className="of-sec of-dark of-look" data-anchor="look">
@@ -1433,6 +1394,20 @@ const CSS = [
     ".of-fi-t{font-size:clamp(18px,1.7vw,24px);font-weight:500;letter-spacing:-.015em;line-height:1.2}",
     ".of-fi-k{color:var(--grey)}",
     ".of-fi-c{grid-column:2;color:var(--grey);font-size:15px}",
+    ".of-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
+    ".of-wg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}",
+    ".of-wg-i{position:relative;display:block;width:100%;margin:0;padding:0;text-align:center;align-self:start}",
+    ".of-wg-m{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#1b1b19}",
+    ".of-wg-m img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}",
+    ".of-wg-cap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px;color:#fff;background:rgba(10,10,9,.74);opacity:0;transition:opacity .35s var(--ease)}",
+    ".of-wg-i:hover .of-wg-cap,.of-wg-i:focus-visible .of-wg-cap{opacity:1}",
+    ".of-wg-i:hover .of-wg-m img{transform:scale(1.035)}",
+    ".of-wg-t{font-size:clamp(16px,1.4vw,22px);font-weight:500;letter-spacing:-.01em;line-height:1.2;text-transform:uppercase}",
+    ".of-wg-c{font-size:14px;opacity:.85}",
+    ".of-wg-k{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-top:6px}",
+    ".of .of-work .of-ix-more{margin-top:clamp(18px,2vw,28px)}",
+    "@media (hover:none){.of-wg-cap{position:static;opacity:1;background:none;color:inherit;align-items:flex-start;text-align:left;gap:2px;padding:8px 2px 14px}.of-wg-t{font-size:14px;text-transform:none}.of-wg-c{font-size:12px;opacity:.7}.of-wg-k{display:none}}",
+    "@media (max-width:809px){.of-wg{grid-template-columns:1fr 1fr;gap:4px}.of .of-work .of-filters{display:flex!important;flex-wrap:nowrap;overflow-x:auto}}",
     ".of-index{border-top:1px solid var(--line)}",
     ".of-ix-head,.of-ix-row{display:grid;grid-template-columns:56px minmax(0,1.7fr) minmax(0,1fr) 150px 64px 20px;gap:16px;align-items:baseline}",
     ".of-ix-head{padding:12px 0;color:var(--grey);border-bottom:1px solid var(--line)}",
