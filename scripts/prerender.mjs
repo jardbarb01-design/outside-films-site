@@ -14,11 +14,29 @@ const services = ssr.servicesDefault
 const projects = p.projects || []
 const today = new Date().toISOString().slice(0, 10)
 
+// 0. Favicons served from our own domain (Google needs a crawlable icon on the site)
+const FAV = {
+  "favicon.png": "https://framerusercontent.com/images/zCAd4bV4hBxXZP0AKmvOTfswFZY.png",
+  "favicon-dark.png": "https://framerusercontent.com/images/ivVaJIV0OMKE5SjGi4HWi5TpA.png",
+}
+const favFailed = []
+for (const [name, url] of Object.entries(FAV)) {
+  try {
+    const r = await fetch(url)
+    if (!r.ok) throw new Error(String(r.status))
+    fs.writeFileSync(path.join(dist, name), Buffer.from(await r.arrayBuffer()))
+  } catch (e) {
+    console.warn("favicon download failed, keeping remote URL:", name, e.message)
+    favFailed.push(name)
+  }
+}
+
 // 1. Prerendered HTML
 const indexFile = path.join(dist, "index.html")
 let html = fs.readFileSync(indexFile, "utf8")
 const app = ssr.render()
 if (!html.includes('<div id="root"></div>')) throw new Error("root div not found in dist/index.html")
+for (const name of favFailed) html = html.split('"/' + name + '"').join('"' + FAV[name] + '"')
 html = html.replace('<div id="root"></div>', `<div id="root">${app}</div>`)
 
 // 2. Structured data in <head>
