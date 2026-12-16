@@ -49,6 +49,11 @@ const copyPT: any = {
     formMessage: "Mensagem",
     sendWhatsApp: "Enviar por WhatsApp ↗",
     sendEmail: "Enviar por email ↗",
+    mailSending: "A enviar…",
+    mailSent: "Mensagem enviada. Respondemos em breve.",
+    mailError: "Não foi possível enviar. Escreve-nos para",
+    mailNeedEmail: "Indica o teu email para podermos responder.",
+    emailCopied: "Email copiado",
     directLabel: "Contacto direto",
     footerLine: "Cabo Verde. Histórias sem fronteiras.",
     backTop: "Voltar ao início ↑",
@@ -116,6 +121,11 @@ const copyEN: any = {
     formMessage: "Message",
     sendWhatsApp: "Send via WhatsApp ↗",
     sendEmail: "Send via email ↗",
+    mailSending: "Sending…",
+    mailSent: "Message sent. We'll reply soon.",
+    mailError: "We couldn't send it. Write to us at",
+    mailNeedEmail: "Add your email so we can reply.",
+    emailCopied: "Email copied",
     directLabel: "Direct contact",
     footerLine: "Cabo Verde. Stories without borders.",
     backTop: "Back to top ↑",
@@ -647,12 +657,68 @@ export default function OutsideFilms(props: any) {
         ]
             .filter((s, i) => s || i === 5)
             .join("\n")
-    const sendWA = () => {
-        window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent(msg()), "_blank", "noopener")
+    // WhatsApp: no telemóvel abre a app (wa.me); no computador abre o WhatsApp Web
+    // diretamente, sem a página intermédia nem o pedido "abrir aplicação".
+    const isMobile = () => typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    const waUrl = (text?: string) =>
+        isMobile()
+            ? "https://wa.me/" + digits + (text ? "?text=" + encodeURIComponent(text) : "")
+            : "https://web.whatsapp.com/send?phone=" + digits + (text ? "&text=" + encodeURIComponent(text) : "")
+    const openWA = (e?: any, text?: string) => {
+        if (e) e.preventDefault()
+        window.open(waUrl(text), "_blank", "noopener")
     }
-    const sendMail = () => {
-        window.location.href =
-            "mailto:" + p.email + "?subject=" + encodeURIComponent((en ? "New project — " : "Novo projeto — ") + (form.company || form.name || "Outside Films")) + "&body=" + encodeURIComponent(msg())
+    const sendWA = () => openWA(undefined, msg())
+
+    // Email: envia diretamente a partir do site (FormSubmit), sem abrir o Mail.
+    const formRef = React.useRef<HTMLFormElement>(null)
+    const [mailState, setMailState] = React.useState<"" | "sending" | "sent" | "error" | "needEmail">("")
+    const sendMail = async () => {
+        const f = formRef.current
+        if (f && !f.reportValidity()) return
+        if (!String(form.email || "").trim()) {
+            setMailState("needEmail")
+            const em = f ? (f.querySelector('input[type="email"]') as HTMLInputElement | null) : null
+            if (em) em.focus()
+            return
+        }
+        setMailState("sending")
+        try {
+            const r = await fetch("https://formsubmit.co/ajax/" + p.email, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({
+                    _subject: (en ? "New project — " : "Novo projeto — ") + (form.company || form.name || "Outside Films"),
+                    _replyto: form.email,
+                    _template: "table",
+                    _captcha: "false",
+                    [c.formName]: form.name,
+                    [c.formCompany]: form.company || "—",
+                    [c.formEmail]: form.email,
+                    [c.formType]: form.type || "—",
+                    [c.formBudget]: form.budget || "—",
+                    [c.formMessage]: form.message,
+                }),
+            })
+            const j: any = await r.json().catch(() => ({}))
+            if (r.ok && String(j.success) === "true") {
+                setMailState("sent")
+                setForm({ name: "", company: "", email: "", type: "", budget: "", message: "" })
+            } else setMailState("error")
+        } catch {
+            setMailState("error")
+        }
+    }
+    const [copied, setCopied] = React.useState(false)
+    const copyEmail = (e: any) => {
+        e.preventDefault()
+        try {
+            navigator.clipboard.writeText(p.email)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2200)
+        } catch {
+            goTo("contact")
+        }
     }
     const field = (k: string) => ({ value: form[k], onChange: (e: any) => setForm({ ...form, [k]: e.target.value }) })
 
@@ -990,6 +1056,7 @@ export default function OutsideFilms(props: any) {
             <h2 className="of-t1">{lines(c.contactTitle)}</h2>
             <div className="of-ct-grid">
                 <form
+                    ref={formRef}
                     className="of-form"
                     onSubmit={(e) => {
                         e.preventDefault()
@@ -1032,20 +1099,31 @@ export default function OutsideFilms(props: any) {
                     </label>
                     <div className="of-form-actions">
                         <button type="submit" className="of-btn">{c.sendWhatsApp}</button>
-                        <button type="button" className="of-link" onClick={sendMail}>{c.sendEmail}</button>
+                        <button type="button" className="of-link" onClick={sendMail} disabled={mailState === "sending"}>
+                            {mailState === "sending" ? c.mailSending : c.sendEmail}
+                        </button>
                     </div>
+                    <p className="of-form-status mono" role="status" aria-live="polite">
+                        {mailState === "sent" ? c.mailSent : null}
+                        {mailState === "needEmail" ? c.mailNeedEmail : null}
+                        {mailState === "error" ? (
+                            <>
+                                {c.mailError} <a href={"mailto:" + p.email}>{p.email}</a>
+                            </>
+                        ) : null}
+                    </p>
                 </form>
                 <div className="of-direct">
                     <span className="mono">{c.directLabel}</span>
-                    <a href={"https://wa.me/" + digits} target="_blank" rel="noopener noreferrer">
+                    <a href={"https://wa.me/" + digits} target="_blank" rel="noopener noreferrer" onClick={(e) => openWA(e)}>
                         <Icon kind="whatsapp" />
                         <span>{c.contactWhatsApp}</span>
                         <span className="mono">{phone}</span>
                     </a>
-                    <a href={"mailto:" + p.email}>
+                    <a href={"mailto:" + p.email} onClick={copyEmail}>
                         <Icon kind="email" />
                         <span>{c.contactEmail}</span>
-                        <span className="mono">{p.email}</span>
+                        <span className="mono">{copied ? c.emailCopied : p.email}</span>
                     </a>
                     <a href={p.studioInstagram} target="_blank" rel="noopener noreferrer">
                         <Icon kind="instagram" />
@@ -1070,8 +1148,16 @@ export default function OutsideFilms(props: any) {
                 <span>{c.footerLine}</span>
                 <span className="of-f-links">
                     <a href={p.studioInstagram} target="_blank" rel="noopener noreferrer">Instagram</a>
-                    <a href={"mailto:" + p.email}>Email</a>
-                    <a href={"https://wa.me/" + digits} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                    <a
+                        href="#contact"
+                        onClick={(e) => {
+                            e.preventDefault()
+                            goTo("contact")
+                        }}
+                    >
+                        Email
+                    </a>
+                    <a href={"https://wa.me/" + digits} target="_blank" rel="noopener noreferrer" onClick={(e) => openWA(e)}>WhatsApp</a>
                 </span>
                 <button onClick={() => (galleryOpen ? window.scrollTo({ top: 0, behavior: "smooth" }) : goTo("top"))}>{c.backTop}</button>
             </div>
@@ -1433,6 +1519,9 @@ const CSS = [
     ".of-form input:focus,.of-form select:focus,.of-form textarea:focus{border-bottom-color:var(--ink)}",
     ".of-fr2{display:grid;grid-template-columns:1fr 1fr;gap:20px 26px}",
     ".of-form-actions{display:flex;flex-wrap:wrap;gap:20px 30px;align-items:center;margin-top:10px}",
+    ".of-form-status{min-height:1.4em;margin:4px 0 0;font-size:12px;letter-spacing:.08em;opacity:.8}",
+    ".of-form-status a{text-decoration:underline}",
+    ".of .of-link[disabled]{opacity:.5;cursor:default}",
     ".of-direct{display:grid;align-content:start}",
     ".of-direct>.mono{padding-bottom:14px}",
     ".of-direct a{display:grid;grid-template-columns:20px 1fr auto;gap:14px;align-items:center;padding:17px 0;border-top:1px solid rgba(13,13,12,.28);font-size:17px;font-weight:500;transition:padding .35s var(--ease)}",
